@@ -1,10 +1,11 @@
 import React, { useState, useRef } from 'react';
-import { UploadCloud, CheckCircle, AlertTriangle, XCircle, FileText, X, ChevronDown } from 'lucide-react';
+import { UploadCloud, CheckCircle, AlertTriangle, XCircle, FileText, X, ChevronDown, FileDown } from 'lucide-react';
 import { parseFile } from './utils/fileParser';
 import { analyzeText } from './utils/analysisEngine';
 import { romanianUniversities } from './utils/universities';
 import GoogleDocsExport from './components/GoogleDocsExport';
 import SearchableDropdown from './components/SearchableDropdown';
+import html2pdf from 'html2pdf.js';
 import './index.css';
 
 function App() {
@@ -128,6 +129,21 @@ function App() {
     URL.revokeObjectURL(url);
   };
 
+  const handleDownloadPDF = () => {
+    if (!results) return;
+    const fullHtml = generateHtml();
+    
+    const opt = {
+      margin:       10,
+      filename:     `raport_analiza_${fileName || 'document'}.pdf`,
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { scale: 2 },
+      jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+    
+    html2pdf().set(opt).from(fullHtml).save();
+  };
+
   const renderLegend = () => {
     return (
       <div style={{ padding: '1.5rem', background: 'rgba(0,0,0,0.2)', borderRadius: '12px', border: '1px solid var(--surface-border)', minHeight: '300px', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -166,7 +182,17 @@ function App() {
             📥 Descarcă Documentul Marcat (.html)
           </button>
           
-          <GoogleDocsExport htmlContent={generateHtml()} fileName={fileName} />
+          <button 
+            className="btn-primary" 
+            onClick={handleDownloadPDF}
+            style={{ width: '100%', padding: '1rem', fontSize: '1.1rem', background: '#ef4444', marginTop: '1rem' }}
+          >
+            📄 Descarcă Documentul Marcat (.pdf)
+          </button>
+          
+          <div style={{ marginTop: '1rem' }}>
+            <GoogleDocsExport htmlContent={generateHtml()} fileName={fileName} />
+          </div>
 
           <button 
             style={{ background: 'none', border: 'none', color: 'var(--text-muted)', textDecoration: 'underline', marginTop: '1rem', cursor: 'pointer' }}
