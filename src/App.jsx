@@ -224,7 +224,7 @@ function App() {
     return (
       <div 
         className="document-preview animate-fade-in"
-        style={{ whiteSpace: 'pre-wrap', background: 'rgba(0,0,0,0.3)', padding: '1.5rem', borderRadius: '12px', border: '1px solid var(--surface-border)', marginTop: '1.5rem', fontSize: '1.05rem', lineHeight: '1.7', color: 'var(--text-primary)' }}
+        style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', background: 'rgba(0,0,0,0.3)', padding: '1.5rem', borderRadius: '12px', border: '1px solid var(--surface-border)', marginTop: '1.5rem', fontSize: '1.05rem', lineHeight: '1.7', color: 'var(--text-primary)' }}
         dangerouslySetInnerHTML={{ __html: htmlContent }}
       />
     );
