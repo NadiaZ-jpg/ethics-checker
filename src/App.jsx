@@ -114,15 +114,47 @@ function App() {
     `;
   };
 
+  const generateRevisedHtml = () => {
+    if (!results) return '';
+    let htmlContent = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (results.highlights) {
+      results.highlights.forEach((h) => {
+         if (!h.replacement) return;
+         const escapedText = h.text.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+         const regex = new RegExp(`(${escapedText})(?![^<]*>)`, 'gi');
+         htmlContent = htmlContent.replace(regex, `<strong style="color: #10b981;">${h.replacement}</strong>`);
+      });
+    }
+
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>Document Revizuit</title>
+        <style>
+          body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; max-width: 900px; margin: 40px auto; padding: 20px; background: #fff; }
+          h1 { color: #1e293b; border-bottom: 2px solid #cbd5e1; padding-bottom: 10px; margin-bottom: 30px; }
+          .document { white-space: pre-wrap; font-size: 1.1rem; }
+        </style>
+      </head>
+      <body>
+        <h1>Document Revizuit - Integritate Validată</h1>
+        <div class="document">${htmlContent}</div>
+      </body>
+      </html>
+    `;
+  };
+
   const handleDownload = () => {
     if (!results) return;
-    const fullHtml = generateHtml();
+    const fullHtml = generateRevisedHtml();
 
     const blob = new Blob([fullHtml], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `raport_analiza_${fileName || 'document'}.html`;
+    a.download = `document_revizuit_${fileName || 'raport'}.html`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -131,11 +163,11 @@ function App() {
 
   const handleDownloadPDF = () => {
     if (!results) return;
-    const fullHtml = generateHtml();
+    const fullHtml = generateRevisedHtml();
     
     const opt = {
       margin:       10,
-      filename:     `raport_analiza_${fileName || 'document'}.pdf`,
+      filename:     `document_revizuit_${fileName || 'raport'}.pdf`,
       image:        { type: 'jpeg', quality: 0.98 },
       html2canvas:  { scale: 2 },
       jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
@@ -175,26 +207,6 @@ function App() {
 
         <div style={{ marginTop: 'auto', textAlign: 'center', paddingTop: '1.5rem' }}>
           <button 
-            className="btn-primary" 
-            onClick={handleDownload}
-            style={{ width: '100%', padding: '1rem', fontSize: '1.1rem', background: 'var(--success-color)' }}
-          >
-            📥 Descarcă Documentul Marcat (.html)
-          </button>
-          
-          <button 
-            className="btn-primary" 
-            onClick={handleDownloadPDF}
-            style={{ width: '100%', padding: '1rem', fontSize: '1.1rem', background: '#ef4444', marginTop: '1rem' }}
-          >
-            📄 Descarcă Documentul Marcat (.pdf)
-          </button>
-          
-          <div style={{ marginTop: '1rem' }}>
-            <GoogleDocsExport htmlContent={generateHtml()} fileName={fileName} />
-          </div>
-
-          <button 
             style={{ background: 'none', border: 'none', color: 'var(--text-muted)', textDecoration: 'underline', marginTop: '1rem', cursor: 'pointer' }}
             onClick={() => setResults(null)}
           >
@@ -225,6 +237,27 @@ function App() {
       <div 
         className="document-preview animate-fade-in"
         style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', background: 'rgba(0,0,0,0.3)', padding: '1.5rem', borderRadius: '12px', border: '1px solid var(--surface-border)', marginTop: '1.5rem', fontSize: '1.05rem', lineHeight: '1.7', color: 'var(--text-primary)' }}
+        dangerouslySetInnerHTML={{ __html: htmlContent }}
+      />
+    );
+  };
+
+  const renderRevisedText = () => {
+    if (!results || !text) return null;
+    let htmlContent = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (results.highlights && results.highlights.length > 0) {
+      results.highlights.forEach((h) => {
+         if (!h.replacement) return;
+         const escapedText = h.text.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+         const regex = new RegExp(`(${escapedText})(?![^<]*>)`, 'gi');
+         htmlContent = htmlContent.replace(regex, `<del style="color: var(--danger-color); text-decoration: line-through; margin-right: 6px; opacity: 0.7;">$1</del><span style="color: #10b981; font-weight: 600; background: rgba(16,185,129,0.15); padding: 2px 6px; border-radius: 4px;">${h.replacement}</span>`);
+      });
+    }
+
+    return (
+      <div 
+        className="document-preview animate-fade-in"
+        style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', background: 'rgba(0,0,0,0.3)', padding: '1.5rem', borderRadius: '12px', border: '1px solid var(--surface-border)', fontSize: '1.05rem', lineHeight: '1.7', color: 'var(--text-primary)' }}
         dangerouslySetInnerHTML={{ __html: htmlContent }}
       />
     );
@@ -373,8 +406,8 @@ function App() {
         </div>
       )}
 
-      <div className="main-grid">
-        {/* Input Column */}
+      <div className={results && !isAnalyzing ? "results-grid" : "main-grid"}>
+        {/* Input Column / Original Doc */}
         <div className="glass-panel animate-fade-in" style={{ padding: '2rem' }}>
           <h2>1. Introducere Document</h2>
           
@@ -517,6 +550,38 @@ function App() {
             </div>
           )}
         </div>
+
+        {/* Revised Column */}
+        {results && !isAnalyzing && (
+          <div className="glass-panel animate-fade-in" style={{ padding: '2rem' }}>
+            <h2>3. Document Revizuit</h2>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>Sugestiile de corectare sunt aplicate cu verde.</p>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '2rem' }}>
+              <button 
+                className="btn-primary" 
+                onClick={handleDownload}
+                style={{ width: '100%', padding: '1rem', fontSize: '1.1rem', background: 'var(--success-color)' }}
+              >
+                📥 Descarcă Documentul Revizuit (.html)
+              </button>
+              
+              <button 
+                className="btn-primary" 
+                onClick={handleDownloadPDF}
+                style={{ width: '100%', padding: '1rem', fontSize: '1.1rem', background: '#ef4444' }}
+              >
+                📄 Descarcă Documentul Revizuit (.pdf)
+              </button>
+              
+              <div>
+                <GoogleDocsExport htmlContent={generateRevisedHtml()} fileName={fileName} rawText={text} results={results} />
+              </div>
+            </div>
+
+            {renderRevisedText()}
+          </div>
+        )}
       </div>
     </div>
   );

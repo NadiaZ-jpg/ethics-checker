@@ -58,7 +58,8 @@ export const analyzeText = async (text, context, university = 'Standard Naționa
         status: 'warning',
         title: 'Subiectivism (Limbaj Neacademic)',
         rule: `Ghid Redactare - ${university}`,
-        solution: 'Ștergeți pronumele personal. În loc de "Eu am demonstrat", scrieți: "Prezenta lucrare demonstrează".'
+        solution: 'Ștergeți pronumele personal. În loc de "Eu am demonstrat", scrieți: "Prezenta lucrare demonstrează".',
+        replacement: '[Se observă că]'
       }));
     } else {
        results.push({
@@ -98,7 +99,8 @@ export const analyzeText = async (text, context, university = 'Standard Naționa
         status: 'danger',
         title: 'Posibil Plagiat (Citat nedeclarat)',
         rule: `Regulament Anti-Plagiat - ${university}`,
-        solution: `Introduceți referința conform ghidului ales! Recomandat pentru profilul dvs.: ${citationPreference}.`
+        solution: `Introduceți referința conform ghidului ales! Recomandat pentru profilul dvs.: ${citationPreference}.`,
+        replacement: `${q} [Adăugați referința aici]`
       }));
     } else {
        results.push({
@@ -140,7 +142,8 @@ export const analyzeText = async (text, context, university = 'Standard Naționa
           status: 'danger',
           title: 'Sursă Web Nedeclarată',
           rule: `Norme Citare Online - ${university}`,
-          solution: 'Scrieți în Bibliografie: Nume Autor. Titlu. Nume rețea. URL complet și, FOARTE IMPORTANT, adăugați: "Accesat la data de: [ZZ.LL.AAAA]".'
+          solution: 'Scrieți în Bibliografie: Nume Autor. Titlu. Nume rețea. URL complet și, FOARTE IMPORTANT, adăugați: "Accesat la data de: [ZZ.LL.AAAA]".',
+          replacement: `${m} [Sursă: Nume Autor, URL, Data accesării]`
         }));
       });
     }
@@ -164,7 +167,8 @@ export const analyzeText = async (text, context, university = 'Standard Naționa
           status: 'warning',
           title: 'Sintetizare IA (Clișeu)',
           rule: 'Originalitate și Reputație Brand',
-          solution: 'Ștergeți complet această frază tipică roboților. Înlocuiți-o cu o experiență personală: "De exemplu, săptămâna trecută am încercat exact asta și..."'
+          solution: 'Ștergeți complet această frază tipică roboților. Înlocuiți-o cu o experiență personală: "De exemplu, săptămâna trecută am încercat exact asta și..."',
+          replacement: '[Din propria experiență, am observat că...]'
         }));
       });
     } else {
@@ -197,7 +201,8 @@ export const analyzeText = async (text, context, university = 'Standard Naționa
           status: 'danger',
           title: 'Agregare Neetică (Furt de conținut)',
           rule: 'Drepturi de Autor (Copyright) și Etica Media',
-          solution: 'Pentru a fi acoperit legal, scrieți exact așa la finalul textului: "Sursă informații: [Link către autorul original]" sau etichetați-l (@NumeAutor) direct în text.'
+          solution: 'Pentru a fi acoperit legal, scrieți exact așa la finalul textului: "Sursă informații: [Link către autorul original]" sau etichetați-l (@NumeAutor) direct în text.',
+          replacement: `${m} [Sursă originală: @NumeAutor / URL]`
         }));
       });
     } else {

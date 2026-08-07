@@ -1,10 +1,58 @@
 import React, { useState } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
+import { Document, Packer, Paragraph, TextRun } from 'docx';
 
-const GoogleDocsExport = ({ htmlContent, fileName }) => {
+const GoogleDocsExport = ({ htmlContent, fileName, rawText, results }) => {
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(null);
   const [exportError, setExportError] = useState(null);
+
+  const fallbackToWord = async () => {
+    try {
+      setExportError('Autentificarea Google a eșuat (permisiuni lipsă). Generăm alternativa: descărcare format Word (.docx)!');
+      
+      let docxText = rawText || '';
+      if (results && results.highlights) {
+        results.highlights.forEach(h => {
+          if (h.replacement) {
+            const escapedText = h.text.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+            const regex = new RegExp(escapedText, 'gi');
+            docxText = docxText.replace(regex, h.replacement);
+          }
+        });
+      }
+
+      const paragraphs = docxText.split('\n').map(line => {
+        return new Paragraph({
+          children: [new TextRun(line)]
+        });
+      });
+
+      const doc = new Document({
+        sections: [{
+          properties: {},
+          children: paragraphs
+        }]
+      });
+
+      const blob = await Packer.toBlob(doc);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `document_revizuit_${fileName || 'raport'}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      setTimeout(() => {
+        setExportSuccess('Fișierul Word a fost descărcat ca rezervă. Îl puteți deschide sau încărca manual în Google Drive.');
+      }, 500);
+    } catch (err) {
+      console.error(err);
+      setExportError('Eroare la generarea fișierului Word: ' + err.message);
+    }
+  };
 
   const exportToGoogleDrive = async (accessToken) => {
     setIsExporting(true);
@@ -47,7 +95,7 @@ const GoogleDocsExport = ({ htmlContent, fileName }) => {
       setExportSuccess(`https://docs.google.com/document/d/${fileData.id}/edit`);
     } catch (err) {
       console.error(err);
-      setExportError(err.message || 'Eroare necunoscută la exportul în Google Docs.');
+      await fallbackToWord();
     } finally {
       setIsExporting(false);
     }
@@ -58,7 +106,7 @@ const GoogleDocsExport = ({ htmlContent, fileName }) => {
       exportToGoogleDrive(tokenResponse.access_token);
     },
     onError: () => {
-      setExportError('Autentificarea cu Google a eșuat.');
+      fallbackToWord();
     },
     scope: 'https://www.googleapis.com/auth/drive.file',
   });
@@ -99,10 +147,14 @@ const GoogleDocsExport = ({ htmlContent, fileName }) => {
 
       {exportSuccess && (
         <div style={{ marginTop: '0.5rem', textAlign: 'center', background: 'rgba(16,185,129,0.1)', padding: '0.5rem', borderRadius: '4px' }}>
-          <p style={{ color: 'var(--success-color)', fontSize: '0.9rem', margin: '0 0 0.5rem 0' }}>Export realizat cu succes!</p>
-          <a href={exportSuccess} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary-color)', textDecoration: 'underline', fontSize: '0.9rem' }}>
-            Deschideți Google Docs aici
-          </a>
+          <p style={{ color: 'var(--success-color)', fontSize: '0.9rem', margin: '0 0 0.5rem 0' }}>Export finalizat!</p>
+          {exportSuccess.includes('http') ? (
+            <a href={exportSuccess} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary-color)', textDecoration: 'underline', fontSize: '0.9rem' }}>
+              Deschideți Google Docs aici
+            </a>
+          ) : (
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: 0 }}>{exportSuccess}</p>
+          )}
         </div>
       )}
     </div>
