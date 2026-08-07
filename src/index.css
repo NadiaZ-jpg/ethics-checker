@@ -335,3 +335,41 @@ textarea:focus {
 .clear-btn:hover {
   color: var(--danger-color);
 }
+
+/* Tooltip styles for highlighted text in UI */
+.highlight { position: relative; cursor: help; }
+.highlight .tooltiptext {
+  visibility: hidden;
+  width: 280px;
+  background-color: #1e293b;
+  color: #f8fafc;
+  text-align: left;
+  border-radius: 6px;
+  padding: 12px;
+  position: absolute;
+  z-index: 100;
+  bottom: 130%;
+  left: 50%;
+  margin-left: -140px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  font-size: 0.9rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  font-family: 'Inter', sans-serif;
+  font-weight: normal;
+  line-height: 1.4;
+}
+.highlight .tooltiptext::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -6px;
+  border-width: 6px;
+  border-style: solid;
+  border-color: #1e293b transparent transparent transparent;
+}
+.highlight:hover .tooltiptext {
+  visibility: visible;
+  opacity: 1;
+}

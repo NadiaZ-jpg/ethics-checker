@@ -179,6 +179,31 @@ function App() {
     );
   };
 
+  const renderHighlightedText = () => {
+    if (!results || !text) return null;
+    
+    let htmlContent = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (results.highlights && results.highlights.length > 0) {
+      results.highlights.forEach((h) => {
+         const escapedText = h.text.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+         const regex = new RegExp(`(${escapedText})(?![^<]*>)`, 'gi');
+         const color = h.status === 'danger' ? 'rgba(239,68,68,0.4)' : (h.status === 'success' ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.4)');
+         const border = h.status === 'danger' ? '#ef4444' : (h.status === 'success' ? '#10b981' : '#f59e0b');
+         
+         const tooltipHtml = h.title && h.rule ? `<span class="tooltiptext"><b>${h.title}</b><br/><span style="color:#cbd5e1; font-size:0.8rem; margin-top:4px; display:block;">Conform: ${h.rule}</span>${h.solution ? `<span style="color:#e2e8f0; font-size:0.85rem; margin-top:8px; display:block; border-top:1px solid #334155; padding-top:6px;"><b>Remediere:</b> ${h.solution}</span>` : ''}</span>` : '';
+         htmlContent = htmlContent.replace(regex, `<mark class="highlight" style="background: ${color}; border-bottom: 2px solid ${border}; color: var(--text-primary); padding: 0 4px; border-radius: 4px; font-weight: 500;">$1${tooltipHtml}</mark>`);
+      });
+    }
+
+    return (
+      <div 
+        className="document-preview animate-fade-in"
+        style={{ whiteSpace: 'pre-wrap', background: 'rgba(0,0,0,0.3)', padding: '1.5rem', borderRadius: '12px', border: '1px solid var(--surface-border)', marginTop: '1.5rem', fontSize: '1.05rem', lineHeight: '1.7', color: 'var(--text-primary)' }}
+        dangerouslySetInnerHTML={{ __html: htmlContent }}
+      />
+    );
+  };
+
   const processFile = async (file) => {
     if (!file) return;
     
@@ -356,6 +381,7 @@ function App() {
           {results && !isAnalyzing ? (
             <div className="animate-fade-in">
               {renderLegend()}
+              {renderHighlightedText()}
             </div>
           ) : (
             <textarea 
